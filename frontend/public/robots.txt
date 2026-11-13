@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /profile
+Disallow: /admin
+Disallow: /reset
+Disallow: /verify
+
+# Домайнаа тохируулсны дараа доорх мөрийг идэвхжүүлнэ (бүрэн хаяг шаардлагатай)
+# Sitemap: https://<домайн>/sitemap.xml

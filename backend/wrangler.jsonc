@@ -1,0 +1,30 @@
+{
+  // Сайт ба API нэг Worker, нэг домайн: /api/* ба /sitemap.xml → Worker (src/index.ts), бусад бүх зам → frontend/dist (SPA).
+  // Нэг домайнд тул CORS, VITE_API_URL хэрэггүй. Deploy: root-оос `npm run deploy` (эхлээд frontend-ийг build хийнэ).
+  "name": "monur",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  "assets": {
+    "directory": "../frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/sitemap.xml"]
+  },
+
+  // Өгөгдлийн сан: Cloudflare D1 (SQLite). Хүснэгтүүд: migrations/0001_init.sql.
+  // Анх нэг удаа: npx wrangler d1 create monur → гарсан database_id-г доор тавина → npm run db:migrate
+  // Хөгжүүлэлтэд (npm run dev) .wrangler/state дотор локал DB үүснэ.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "monur", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+
+  // Нууц биш тохиргоо. Нууцуудыг: npx wrangler secret put <НЭР> (DEPLOY.md)
+  //   AUTH_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, RESEND_API_KEY, (GOOGLE_CLIENT_ID)
+  "vars": {
+    "ORDER_NOTIFY_EMAIL": "gonchigsureneg@gmail.com",
+    "MAIL_FROM": "monur <onboarding@resend.dev>",
+    "APP_URL": ""
+  }
+}

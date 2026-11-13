@@ -1,0 +1,17 @@
+{
+  "name": "monur-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node -e \"require('fs').mkdirSync('../frontend/dist',{recursive:true})\" && wrangler dev --port 8787",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "db:migrate": "wrangler d1 migrations apply monur --remote",
+    "deploy": "npm run typecheck && npm test && wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "wrangler": "^4.0.0"
+  }
+}

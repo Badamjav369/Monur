@@ -1,0 +1,15 @@
+/* 2. Brand tokens — monur-ын terracotta брэнд. Өнгийг солих бол зөвхөн энд. */
+@layer brand {
+  :root {
+    --brand: var(--orange-400);
+    --brand-text: var(--orange-600);
+    --brand-text-on-dark: var(--orange-450);
+    --brand-gradient: linear-gradient(135deg, var(--orange-300) 0%, var(--orange-500) 100%);
+    --brand-glow: var(--orange-glow);
+    --on-brand: rgb(var(--white));
+
+    --shadow-brand-sm: inset 0 1px 0 rgb(var(--white) / 0.5), 0 10px 20px -10px rgb(var(--brand-glow) / 0.9);
+    --shadow-brand: inset 0 1px 0 rgb(var(--white) / 0.5), inset 0 -2px 0 rgb(var(--rust-500) / 0.25), 0 16px 30px -14px rgb(var(--brand-glow) / 0.8);
+    --shadow-brand-lift: inset 0 1px 0 rgb(var(--white) / 0.55), inset 0 -2px 0 rgb(var(--rust-500) / 0.25), 0 22px 36px -14px rgb(var(--brand-glow) / 0.95);
+  }
+}

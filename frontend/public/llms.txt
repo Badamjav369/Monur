@@ -1,0 +1,12 @@
+# monur
+
+> Тавилга, гэр ахуйн барааны захиалгын сайт (Монгол). Хэрэглэгч бараа сонгож, өнгө, тоо ширхэгээ тодорхойлоод сагсанд нэмж, нэвтэрсний дараа захиалга илгээнэ. Бараа захиалгаар хийгдэж, Улаанбаатарт үнэгүй хүргэгдэн угсрагдана.
+
+Furniture and home-goods ordering site (Mongolian / English). Users pick products, choose colour and quantity, add them to the order list and, after signing in, send the order. Items are made to order and delivered and assembled free within Ulaanbaatar.
+
+## Pages
+
+- [Home and catalogue](/): all categories, search and category filter
+- Product page: `/product/<id>` — photos, price, colour, size and materials, delivery and warranty, reviews
+- [Terms of Service and Privacy Policy](/terms)
+- [Sitemap](/sitemap.xml): all product pages

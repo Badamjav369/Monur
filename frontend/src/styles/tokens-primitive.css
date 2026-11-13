@@ -1,0 +1,135 @@
+/*
+ * 1. Primitive tokens — түүхий утгууд (өнгө, хэмжээ, хурд).
+ * Модулиуд эдгээрийг шууд биш, brand / semantic token-оор дамжуулж хэрэглэнэ.
+ * Өнгө "R G B" сувгаар бичигдсэн нь: rgb(var(--white) / 0.5) гэж ил тод байдлыг тохируулахын тулд.
+ */
+@layer primitives {
+  :root {
+    /* --- өнгө --- */
+    --orange-300: #f19a6e;
+    --orange-400: #e8804e;
+    --orange-450: #f08e5e;
+    --orange-500: #e0703f;
+    --orange-600: #d6683a;
+    --orange-glow: 214 104 58;
+    --rust-500: 160 60 20;
+    --rust-700: 120 40 10;
+    --sand-100: #ecd8c8;
+    --sand-200: #ebd8c7;
+    --cream-50: #f4eadf;
+    --cream-glow: 255 244 228;
+    --brown-900: #2b2119;
+    --brown-900-rgb: 43 33 25;
+    --brown-950: #171210;
+    --brown-shadow: 70 40 20;
+    --night: 20 12 8;
+    --night-pill: 28 21 17;
+    --white: 255 255 255;
+    --black: 0 0 0;
+
+    /* --- үсэг --- */
+    --font-sans: 'Montserrat', 'Segoe UI', 'Noto Sans', Arial, sans-serif;
+    --text-2xs: 0.6875rem; /* 11 */
+    --text-xs: 0.75rem; /* 12 */
+    --text-sm: 0.8125rem; /* 13 */
+    --text-md: 0.875rem; /* 14 */
+    --text-base: 0.9375rem; /* 15 */
+    --text-lg: 1rem; /* 16 */
+    --text-xl: 1.25rem; /* 20 */
+    --text-group: clamp(1.0625rem, 1.8vw, 1.375rem);
+    --text-title: clamp(1.5rem, 2.8vw, 2.25rem);
+    --text-display: clamp(1.875rem, 3.9vw, 3.25rem);
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+    --leading-none: 1;
+    --leading-tight: 1.2;
+    --leading-snug: 1.3;
+    --leading-body: 1.6;
+    --tracking-snug: -0.01em;
+    --tracking-tight: -0.02em;
+    --tracking-title: -0.025em;
+    --tracking-display: -0.03em;
+    --tracking-wide: 0.04em;
+    --tracking-caps: 0.08em;
+
+    /* --- зай (4px-ийн тор) --- */
+    --space-0-5: 0.125rem;
+    --space-1: 0.25rem;
+    --space-1-5: 0.375rem;
+    --space-2: 0.5rem;
+    --space-2-5: 0.625rem;
+    --space-3: 0.75rem;
+    --space-3-5: 0.875rem;
+    --space-4: 1rem;
+    --space-4-5: 1.125rem;
+    --space-5: 1.25rem;
+    --space-5-5: 1.375rem;
+    --space-6: 1.5rem;
+    --space-7: 1.75rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --space-fluid: clamp(1.25rem, 4vw, 3.5rem);
+
+    /* --- товч, дүрсний хэмжээ --- */
+    --size-12: 0.75rem;
+    --size-20: 1.25rem;
+    --size-22: 1.375rem;
+    --size-24: 1.5rem;
+    --size-28: 1.75rem;
+    --size-30: 1.875rem;
+    --size-32: 2rem;
+    --size-36: 2.25rem;
+    --size-38: 2.375rem;
+    --size-40: 2.5rem;
+    --size-42: 2.625rem;
+    --size-46: 2.875rem;
+    --size-48: 3rem;
+    --size-52: 3.25rem;
+    --size-54: 3.375rem;
+
+    /* --- булан --- */
+    --radius-sm: 1rem;
+    --radius-md: 1.375rem;
+    --radius-lg: 1.625rem;
+    --radius-xl: 2rem;
+    --radius-2xl: 2.5rem;
+    --radius-pill: 999px;
+    --radius-round: 50%;
+
+    /* --- бусад --- */
+    --line-thin: 1px;
+    --blur-sm: 8px;
+    --blur-md: 10px;
+    --blur-lg: 14px;
+    --blur-xl: 28px;
+    --opacity-disabled: 0.35;
+    --opacity-faint: 0.45;
+    /* текстэд ашиглагдах утгууд ≥ 0.68: цайвар дэвсгэр дээр WCAG AA (4.5:1) хангана */
+    --opacity-placeholder: 0.6;
+    --opacity-muted: 0.68;
+    --opacity-soft: 0.72;
+    --opacity-body: 0.8;
+    --opacity-strong: 0.9;
+
+    /* --- хөдөлгөөн --- */
+    --dur-200: 0.2s;
+    --dur-300: 0.3s;
+    --dur-400: 0.4s;
+    --dur-500: 0.5s;
+    --dur-600: 0.6s;
+    --dur-900: 0.9s;
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    /* --- өргөн, давхарга --- */
+    --width-site: 77.5rem;
+    --z-backdrop: 0;
+    --z-content: 2;
+    --z-sticky: 20;
+    --z-dropdown: 30;
+    --z-header: 50;
+    --z-overlay: 100;
+  }
+}

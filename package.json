@@ -1,0 +1,14 @@
+{
+  "name": "monur",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "npm install --prefix backend && npm install --prefix frontend",
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "npm run typecheck --prefix backend && npm exec --prefix frontend -- tsc --noEmit -p frontend",
+    "test": "npm test --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "deploy": "npm run build && npm run deploy --prefix backend",
+    "db:migrate": "npm run db:migrate --prefix backend"
+  }
+}

@@ -1,0 +1,66 @@
+/*
+ * 3. Semantic tokens — "юунд хэрэглэх" нэртэй. Модулиуд голчлон эдгээрийг хэрэглэнэ.
+ * Light нь анхдагч, dark нь :root[data-theme='dark'] дээр дарж бичигдэнэ.
+ */
+@layer semantic {
+  :root {
+    color-scheme: light;
+    --page: var(--sand-200);
+    --text: var(--brown-900);
+    --accent: var(--brand-text);
+    --focus: var(--brand);
+    --line: rgb(var(--brown-900-rgb) / 0.14);
+    --border: var(--line-thin) solid var(--line);
+
+    --glass-from: rgb(var(--white) / 0.5);
+    --glass-to: rgb(var(--white) / 0.14);
+    --glass-border: rgb(var(--white) / 0.65);
+    --glass-highlight: rgb(var(--white) / 0.9);
+    --glass-lowlight: rgb(var(--white) / 0.25);
+    --glass-surface: linear-gradient(135deg, var(--glass-from), var(--glass-to));
+    --shadow-color: rgb(var(--brown-shadow) / 0.35);
+
+    --surface-card: rgb(var(--white) / 0.28);
+    --surface-card-hover: rgb(var(--white) / 0.45);
+    --border-card: rgb(var(--white) / 0.6);
+    --surface-hover: rgb(var(--white) / 0.75);
+    --surface-pill: rgb(var(--white) / 0.62);
+    --surface-modal: rgb(var(--white) / 0.88); /* нэвтрэх цонх: арын дэлгэцээс тод ялгарна */
+    --surface-photo: var(--sand-100);
+    --scrim: rgb(var(--night) / 0.34);
+
+    --shadow-glass: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--glass-lowlight), 0 30px 60px -30px var(--shadow-color);
+    --shadow-card-hover: inset 0 1px 0 var(--glass-highlight), 0 24px 40px -24px var(--shadow-color);
+    --shadow-sm: 0 8px 18px -10px var(--shadow-color);
+
+    --orb-opacity: 0.85;
+    --page-pad: var(--space-fluid);
+    --header-space: 6rem; /* #якорь руу гүйхэд header-ийн доор зогсох зай */
+    --anchor-offset: 9.375rem; /* header + sticky шүүлтүүрийн доор (нийт зай) */
+    --anchor-gap: calc(var(--anchor-offset) - var(--header-space)); /* scroll-padding-top дээр нэмэгдэх зай */
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --page: var(--brown-950);
+    --text: var(--cream-50);
+    --accent: var(--brand-text-on-dark);
+    --line: rgb(var(--white) / 0.14);
+
+    --glass-from: rgb(var(--white) / 0.12);
+    --glass-to: rgb(var(--white) / 0.03);
+    --glass-border: rgb(var(--white) / 0.14);
+    --glass-highlight: rgb(var(--white) / 0.18);
+    --glass-lowlight: rgb(var(--white) / 0.04);
+    --shadow-color: rgb(var(--black) / 0.55);
+
+    --surface-card: rgb(var(--white) / 0.05);
+    --surface-card-hover: rgb(var(--white) / 0.1);
+    --border-card: rgb(var(--white) / 0.1);
+    --surface-hover: rgb(var(--white) / 0.14);
+    --surface-pill: rgb(var(--night-pill) / 0.62);
+    --surface-modal: rgb(var(--night-pill) / 0.82);
+
+    --orb-opacity: 0.55;
+  }
+}
