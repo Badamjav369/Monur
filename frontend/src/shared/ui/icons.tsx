@@ -122,3 +122,9 @@ export const GridIcon = ({ size = 20, weight = 1.8 }: IconProps) => (
     <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
   </svg>
 );
+
+export const MenuIcon = ({ size = 20, weight = 1.8 }: IconProps) => (
+  <svg {...base} width={size} height={size} strokeWidth={weight}>
+    <path d="M4 7h16M4 12h16M4 17h10" />
+  </svg>
+);

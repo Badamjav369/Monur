@@ -20,11 +20,9 @@
   * { box-sizing: border-box; }
 
   html {
+    @media (max-width: 560px) { --page-pad: var(--space-4); }
     scroll-behavior: smooth;
     scroll-padding-top: var(--header-space);
-
-    /* Гар утсанд шүүлтүүр босоо (өндөр) тул карт, үр дүн түүний доор зогсоно */
-    @media (max-width: 860px) { --anchor-offset: 11rem; }
 
     @media (prefers-reduced-motion: reduce) { scroll-behavior: auto; }
   }
@@ -187,13 +185,59 @@
     /* өргөн дэлгэц: зүүн талд ижил хоосон зай үлдээж nav-ыг голд нь байлгана */
     @media (min-width: 1500px) { &::before { content: ''; flex: none; width: calc(2 * var(--size-52) + var(--space-2)); } }
 
-    /* нарийн дэлгэц: товчнууд nav-ын доор баруун талд */
-    @media (max-width: 860px) {
-      flex-wrap: wrap;
-      justify-content: flex-end;
+    /* нарийн дэлгэц: админы товчнууд цэсэнд (NavMenu) */
+    @media (max-width: 860px) { > .nav__admin { display: none; } }
+  }
 
-      .nav { flex: 1 1 100%; }
-    }
+  /* ---------- Нарийн дэлгэцийн цэс: холбоос, (админ), хэл, theme ---------- */
+  .nav__more {
+    position: relative;
+    display: none;
+
+    @media (max-width: 860px) { display: block; }
+  }
+
+  /* нарийн дэлгэц: хэл, theme цэс рүү шилжинэ */
+  .nav__actions > .nav__pref { @media (max-width: 860px) { display: none; } }
+
+  .nav__menu-btn {
+    position: relative;
+    width: var(--size-40);
+    height: var(--size-40);
+  }
+
+  .nav__panel {
+    left: auto;
+    right: 0;
+    top: calc(100% + var(--space-3));
+    width: min(16rem, calc(100vw - 2 * var(--page-pad)));
+    max-height: calc(100svh - 6rem);
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .nav__group + .nav__group {
+    margin-top: var(--space-1-5);
+    padding-top: var(--space-1-5);
+    border-top: var(--line-thin) solid var(--line);
+  }
+
+  .nav__opt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2-5);
+
+    svg { color: var(--accent); }
+  }
+
+  .nav__prefs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-1) 0 var(--space-3-5);
+    font-size: var(--text-sm);
   }
 
   .nav__admin {
@@ -293,7 +337,9 @@
 
     @media (max-width: 860px) {
       grid-template-columns: 1fr;
+      min-height: 0;
       padding-top: 6.75rem;
+      padding-bottom: var(--space-10);
     }
   }
 
@@ -786,6 +832,8 @@
     scroll-margin-top: var(--anchor-gap);
     padding: clamp(var(--space-4-5), 2.4vw, var(--space-8));
     border-radius: var(--radius-2xl);
+
+    @media (max-width: 560px) { padding: var(--space-3); border-radius: var(--radius-xl); }
     backdrop-filter: blur(var(--blur-md));
     -webkit-backdrop-filter: blur(var(--blur-md));
 
@@ -857,6 +905,8 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(14.375rem, 1fr));
     gap: var(--grid-gap);
+
+    @media (max-width: 560px) { --grid-gap: var(--space-2-5); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   /* Нэг мөрөнд хэвтээ гүйдэг: өргөн дэлгэцэнд 4 карт, нарийнд хуруугаар гүйлгэнэ.
@@ -873,6 +923,8 @@
 
     &::-webkit-scrollbar { display: none; }
     > * { scroll-snap-align: start; }
+
+    @media (max-width: 560px) { grid-auto-columns: 44%; }
   }
 
   /* ---------- Logo (aspect-ratio = public/logo.png 900×168) ---------- */
@@ -986,17 +1038,15 @@
     padding: var(--space-1);
     border-radius: var(--radius-pill);
 
+    /* нарийн дэлгэц: нэг мөрөнд, хайлт үлдсэн өргөнийг эзэлнэ (sticky самбар намхан) */
     @media (max-width: 860px) {
-      flex-direction: column;
-      align-items: stretch;
       width: 100%;
-      border-radius: var(--radius-xl);
 
-      .search, .select, .select__btn { width: 100%; }
-      .select__btn { justify-content: flex-start; }
-      .select__chev { margin-left: auto; }
-      .select__menu { width: 100%; max-width: none; }
+      .search { flex: 1; width: auto; min-width: 0; }
+      .select__menu { left: auto; right: 0; }
     }
+
+    @media (max-width: 560px) { .select__label { display: none; } }
 
     /* dark: цайвар зураг дээр давхцахад уншигдахын тулд бараан дэвсгэртэй */
     :root[data-theme='dark'] & { background: rgb(var(--night-pill) / 0.78); }
@@ -1087,19 +1137,22 @@
     animation: card-in 0.55s var(--ease-out) backwards;
     animation-delay: calc(var(--i, 0) * 45ms);
 
-    &:hover {
-      transform: translateY(-4px);
-      background: var(--surface-card-hover);
-      box-shadow: var(--shadow-card-hover);
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-4px);
+        background: var(--surface-card-hover);
+        box-shadow: var(--shadow-card-hover);
 
-      .card__img img { transform: scale(1.04); }
-      .card__link { display: block; height: 100%; }
-
-  .card__name a { color: inherit; }
-
-  .card__add { opacity: 1; transform: none; }
+        .card__img img { transform: scale(1.04); }
+        .card__add { opacity: 1; transform: none; }
+      }
     }
+
+    @media (max-width: 560px) { padding: var(--space-1-5); }
   }
+
+  .card__link { display: block; height: 100%; }
+  .card__name a { color: inherit; }
 
   .card__img {
     position: relative;
@@ -1141,7 +1194,7 @@
     }
 
     /* нарийн карт дээр "Захиалах +" товчтой давхцахгүй: дээд өнцөгт */
-    @media (max-width: 560px) { bottom: auto; top: var(--space-2-5); }
+    @media (max-width: 560px) { right: auto; left: var(--space-2); bottom: var(--space-2); padding: var(--space-1) var(--space-2-5); }
   }
 
   .card__add {
@@ -1176,6 +1229,18 @@
 
     /* hover байхгүй (утас) төхөөрөмж дээр товч үргэлж харагдана */
     @media (hover: none) { opacity: 1; transform: none; }
+
+    /* утас: зөвхөн "+" дугуй (бичиг дэлгэц уншигчид үлдэнэ) */
+    @media (max-width: 560px) {
+      left: auto;
+      right: var(--space-2);
+      bottom: var(--space-2);
+      padding: var(--space-1);
+      gap: 0;
+      font-size: 0;
+
+      b { width: var(--size-30); height: var(--size-30); background: none; font-size: var(--text-lg); }
+    }
   }
 
   .card__meta {
@@ -1184,6 +1249,15 @@
     align-items: baseline;
     gap: var(--space-2-5);
     padding: var(--space-2-5) var(--space-1-5) var(--space-1);
+
+    /* утас: нэр, үнэ доор доороо */
+    @media (max-width: 560px) {
+      flex-direction: column;
+      gap: var(--space-0-5);
+      padding: var(--space-2) var(--space-1) var(--space-0-5);
+
+      .card__name { font-size: var(--text-sm); }
+    }
   }
 
   .card__name {
@@ -1345,6 +1419,8 @@
     flex-direction: column;
     width: min(26.25rem, calc(100vw - 2 * var(--cart-gap)));
     padding: var(--space-5-5);
+
+    @media (max-width: 560px) { --cart-gap: var(--space-2); padding: var(--space-4); }
     border-radius: var(--radius-xl);
     outline: none;
     background: var(--glass-surface), var(--surface-pill);
@@ -2376,6 +2452,8 @@
       &:hover { background: var(--surface-hover); opacity: 1; }
       &.on { background: none; color: var(--on-brand); opacity: 1; }
       &.on::before { opacity: 1; scale: 1; }
+
+      @media (max-width: 560px) { height: var(--size-40); padding: 0 var(--space-3-5); font-size: var(--text-sm); }
     }
 
     em { margin-left: var(--space-1-5); font-style: normal; opacity: var(--opacity-soft); }

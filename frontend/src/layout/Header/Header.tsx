@@ -5,8 +5,9 @@ import { Profile, useAuth } from '@/features/auth';
 import { useCart } from '@/features/cart';
 import { AdminNav } from '@/features/admin';
 import { CartIcon, IconButton, Logo, MoonIcon, SunIcon, UserIcon } from '@/shared/ui';
+import { NavMenu } from './NavMenu';
 
-/** Гурван хэсэгтэй: зүүн — лого, төв — холбоос, баруун — үйлдлүүд (хэл, theme, нэвтрэх, сагс). Админд баруун талд нь 2 бөөрөнхий товч. */
+/** Гурван хэсэгтэй: зүүн — лого, төв — холбоос, баруун — үйлдлүүд (хэл, theme, сагс, нэвтрэх). Админд баруун талд нь бөөрөнхий товчнууд. Нарийн дэлгэцэд холбоос, хэл, theme, админы товч NavMenu-д. */
 export function Header() {
   const { t, lang, setLang, theme, toggleTheme } = usePrefs();
   const { count, openCart } = useCart();
@@ -22,12 +23,12 @@ export function Header() {
         </div>
 
         <div className="nav__actions">
-          <div className="seg" role="group" aria-label="Language">
+          <div className="seg nav__pref" role="group" aria-label="Language">
             {LANGS.map((l) => (
               <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
             ))}
           </div>
-          <IconButton onClick={toggleTheme} aria-label="Theme" title={theme === 'dark' ? 'Light' : 'Dark'}>
+          <IconButton className="nav__pref" onClick={toggleTheme} aria-label="Theme" title={theme === 'dark' ? 'Light' : 'Dark'}>
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </IconButton>
 
@@ -49,6 +50,8 @@ export function Header() {
               </button>
             )}
           </div>
+
+          <NavMenu />
         </div>
       </nav>
       {user?.role === 'admin' && <AdminNav />}
