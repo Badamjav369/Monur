@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",
     "db:migrate": "wrangler d1 migrations apply monur --remote",
+    "deploy:ci": "wrangler deploy",
     "deploy": "npm run typecheck && npm test && wrangler deploy"
   },
   "devDependencies": {

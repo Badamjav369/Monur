@@ -70,6 +70,6 @@ npm run deploy      # frontend build (tsc + vite) → backend typecheck + тес
 1. Cloudflare → Workers & Pages → Create → Import a repository → GitHub `Badamjav369/Monur`, branch `main`.
 2. Worker-ийн нэр `monur` (backend/wrangler.jsonc-ийн `name`-тэй ижил байх ёстой). Root directory: `/`.
 3. Build command: `npm run setup && npm run build`
-4. Deploy command: `npx wrangler deploy --config backend/wrangler.jsonc`
+4. Deploy command: `npm run deploy:ci --prefix backend`
 5. Нууцуудыг (AUTH_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, RESEND_API_KEY) Worker → Settings → Variables and Secrets-д оруулна (GitHub-д хийхгүй).
 6. DB-ийн хүснэгтийн өөрчлөлт: `npm run db:migrate` (локалаас, Cloudflare-д нэвтэрсэн байхад).
