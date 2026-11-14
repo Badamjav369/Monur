@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  name_en TEXT NOT NULL DEFAULT '',
   position INTEGER NOT NULL,
   created_at TEXT NOT NULL
 );
@@ -76,6 +77,7 @@ CREATE TABLE IF NOT EXISTS products (
   summary TEXT NOT NULL,
   description TEXT NOT NULL,
   weight REAL,
+  en TEXT NOT NULL DEFAULT '',
   lead_min INTEGER NOT NULL,
   lead_max INTEGER NOT NULL,
   created_at TEXT NOT NULL,
@@ -212,6 +214,8 @@ async function upgrade(db: D1): Promise<void> {
     const drop = ['length', 'width', 'height'].map((c) => db.prepare(`ALTER TABLE products DROP COLUMN ${c}`));
     await db.batch([...(product.includes('weight') ? [] : [db.prepare('ALTER TABLE products ADD COLUMN weight REAL')]), ...drop, db.prepare("DELETE FROM product_specs WHERE kind = 'extra'")]);
   }
+  if (!product.includes('en')) await db.prepare("ALTER TABLE products ADD COLUMN en TEXT NOT NULL DEFAULT ''").run();
+  if (!(await cols(db, 'categories')).includes('name_en')) await db.prepare("ALTER TABLE categories ADD COLUMN name_en TEXT NOT NULL DEFAULT ''").run();
   const user = await cols(db, 'users');
   if (!user.includes('tokens_after')) {
     const now = new Date().toISOString();

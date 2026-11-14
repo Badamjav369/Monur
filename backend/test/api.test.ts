@@ -538,3 +538,34 @@ test('production safety: no AUTH_SECRET → refuses; oversized body ignored; sit
   assert.ok(xml.includes(`<loc>https://monur.mn/product/${sofa.id}</loc>`));
   assert.ok(xml.includes('<loc>https://monur.mn/terms</loc>'));
 });
+
+test('bilingual: manual English kept aligned; empty English auto-filled by AI; no AI → plain Mongolian fallback', async () => {
+  const env = newEnv();
+  const { admin, PRODUCT } = await setup(env);
+  const en = { name: 'Sofa 05', highlights: ['Removable cover', 'x'], materials: [{ label: 'Frame', value: '' }], colors: ['Oat'] };
+  const made = (await call(env, 'POST', '/api/admin/products', { ...PRODUCT, en }, admin)).data.product;
+  // '' гэсэн монгол мөрийг орхисон тул англи мөр индексээр таарна
+  assert.deepEqual(made.en.highlights, ['Removable cover']);
+  assert.equal(made.en.name, 'Sofa 05');
+  assert.equal(made.en.summary, '');
+  assert.deepEqual(made.en.colors, ['Oat', '']);
+  assert.equal((await call(env, 'POST', '/api/admin/translate', { texts: ['сайн'] }, admin)).status, 503);
+
+  const ai = { run: async (_m: string, input: Record<string, unknown>) => ({ translated_text: `EN(${input.text})` }) };
+  const aiEnv = { ...env, AI: ai } as Env;
+  assert.deepEqual((await call(aiEnv, 'POST', '/api/admin/translate', { texts: ['сайн', ''] }, admin)).data.texts, ['EN(сайн)', '']);
+  assert.equal((await call(aiEnv, 'POST', '/api/admin/translate', { texts: new Array(41).fill('a') }, admin)).status, 400);
+  const auto = (await call(aiEnv, 'POST', '/api/admin/products', PRODUCT, admin)).data.product;
+  assert.equal(auto.en.name, 'EN(Буйдан 05)');
+  assert.equal(auto.en.materials[0].label, 'EN(Хүрээ)');
+  const cat = (await call(aiEnv, 'POST', '/api/admin/categories', { name: 'Сандал' }, admin)).data.category;
+  assert.equal(cat.nameEn, 'EN(Сандал)');
+  assert.equal((await call(aiEnv, 'POST', '/api/admin/categories', { name: 'Ширээ', nameEn: 'Tables' }, admin)).data.category.nameEn, 'Tables');
+  // дутуу англи хувилбарыг нөхнө (одоо байгаа гараар бичсэнийг хэвээр үлдээнэ)
+  const fix = (await call(aiEnv, 'POST', '/api/admin/translate-missing', {}, admin)).data;
+  assert.equal(fix.left, 0);
+  const all = (await call(env, 'GET', '/api/catalog')).data.products as any[];
+  const first = all.find((p) => p.id === made.id);
+  assert.equal(first.en.name, 'Sofa 05');
+  assert.equal(first.en.summary, 'EN(Зөөлөн буйдан)');
+});

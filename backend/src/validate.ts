@@ -1,4 +1,4 @@
-import type { OrderStatus, Product, Profile, SiteInfo } from './types.ts';
+import type { OrderStatus, Product, ProductEn, Profile, SiteInfo } from './types.ts';
 
 export type ProfileErrors = Partial<Record<keyof Profile, 'required' | 'too_long' | 'invalid' | 'taken'>>;
 
@@ -79,7 +79,7 @@ export function parseProfile(input: unknown): Parsed<Profile> {
 
 type Code = 'required' | 'too_long' | 'invalid';
 export type ProductErrors = Partial<Record<
-  'name' | 'category' | 'price' | 'oldPrice' | 'summary' | 'description' | 'highlights' | 'care' | 'materials' | 'weight' | 'lead' | 'colors' | 'image' | 'photos' | 'diagram',
+  'name' | 'nameEn' | 'category' | 'price' | 'oldPrice' | 'summary' | 'description' | 'highlights' | 'care' | 'materials' | 'weight' | 'lead' | 'colors' | 'image' | 'photos' | 'diagram',
   Code
 >>;
 
@@ -103,6 +103,29 @@ const imageCode = (v: unknown, edit = false): 'ok' | Code => (edit && typeof v =
 function texts(v: unknown, max: number): string[] | null {
   const out = list(v).map(str).filter(Boolean);
   return out.length > 8 || out.some((t) => t.length > max) ? null : out;
+}
+
+/** Англи мөрүүдийг монгол мөрүүдтэйгээ (хоосныг нь орхисны дараа) индексээр тааруулна */
+const aligned = <T>(mn: unknown[], en: unknown[], pick: (v: unknown) => T, keep: (v: unknown) => boolean = (v) => !!str(v)): T[] =>
+  mn.flatMap((m, i) => (keep(m) ? [pick(en[i])] : []));
+
+/** Англи хувилбар: бүх талбар заавал биш (хоосон = монголоор харуулна). Хэт урт бол null */
+function parseEn(raw: Record<string, unknown>, mn: { highlights: unknown; care: unknown; materials: unknown; colors: unknown }): ProductEn | null {
+  const en = obj(raw.en);
+  const name = str(en.name);
+  const summary = str(en.summary);
+  const description = str(en.description);
+  const line = (v: unknown) => str(v).slice(0, 120);
+  const pair = (v: unknown) => ({ label: str(obj(v).label).slice(0, 60), value: str(obj(v).value).slice(0, 120) });
+  if (name.length > 80 || summary.length > 160 || description.length > 1000) return null;
+  const materialsMn = list(mn.materials);
+  return {
+    name, summary, description,
+    highlights: aligned(list(mn.highlights), list(en.highlights), line),
+    care: aligned(list(mn.care), list(en.care), line),
+    materials: aligned(materialsMn, list(en.materials), pair, (m) => !!(str(obj(m).label) || str(obj(m).value))),
+    colors: list(mn.colors).map((_, i) => str(list(en.colors)[i]).slice(0, 30)),
+  };
 }
 
 export function parseProduct(input: unknown, edit = false): { ok: true; value: ProductInput } | { ok: false; errors: ProductErrors } {
@@ -158,6 +181,9 @@ export function parseProduct(input: unknown, edit = false): { ok: true; value: P
   if (colors.length === 0) errors.colors = 'required';
   else if (colors.length > 12 || colors.some((c) => !KEY.test(c.id) || !c.name || c.name.length > 30 || !HEX.test(c.hex)) || new Set(colors.map((c) => c.id)).size !== colors.length) errors.colors = 'invalid';
 
+  const en = parseEn(raw, { highlights: raw.highlights, care: raw.care, materials: raw.materials, colors: raw.colors });
+  if (!en) errors.nameEn = 'too_long';
+
   const main = imageCode(raw.image, edit);
   if (main !== 'ok') errors.image = main;
 
@@ -176,7 +202,7 @@ export function parseProduct(input: unknown, edit = false): { ok: true; value: P
     ok: true,
     value: {
       name, category, price: Math.round(price), ...(oldPrice ? { oldPrice: Math.round(oldPrice) } : {}), summary, description,
-      highlights: highlights!, care: care!, materials,
+      highlights: highlights!, care: care!, materials, en: en!,
       ...(weight ? { weight: Math.round(weight * 10) / 10 } : {}),
       lead: { min, max }, colors, image: raw.image as string, photos: photosRaw as string[], ...(diagram ? { diagram } : {}),
     },
@@ -261,11 +287,12 @@ export function parseFeedback(input: unknown): { message: string; page: string }
 /* ---------- Ангилал ---------- */
 
 /** Ангиллын нэр: 1–40 тэмдэгт */
-export function parseCategoryName(input: unknown): { ok: true; value: string } | { ok: false; errors: { name: Code } } {
+export function parseCategoryName(input: unknown): { ok: true; value: string; en: string } | { ok: false; errors: { name: Code } } {
   const name = str(obj(input).name).replace(/\s+/g, ' ');
+  const en = str(obj(input).nameEn).replace(/\s+/g, ' ');
   if (!name) return { ok: false, errors: { name: 'required' } };
-  if (name.length > 40) return { ok: false, errors: { name: 'too_long' } };
-  return { ok: true, value: name };
+  if (name.length > 40 || en.length > 40) return { ok: false, errors: { name: 'too_long' } };
+  return { ok: true, value: name, en };
 }
 
 /* ---------- Үнэлгээ ---------- */

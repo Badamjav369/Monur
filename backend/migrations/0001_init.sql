@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  name_en TEXT NOT NULL DEFAULT '',
   position INTEGER NOT NULL,
   created_at TEXT NOT NULL
 );
@@ -61,6 +62,7 @@ CREATE TABLE IF NOT EXISTS products (
   summary TEXT NOT NULL,
   description TEXT NOT NULL,
   weight REAL,
+  en TEXT NOT NULL DEFAULT '',
   lead_min INTEGER NOT NULL,
   lead_max INTEGER NOT NULL,
   created_at TEXT NOT NULL,

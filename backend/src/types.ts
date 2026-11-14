@@ -26,6 +26,18 @@ export type Credential = { salt: string; hash: string };
 /** Бараанд сонгосон өнгө (frontend-ийн суурь өнгө эсвэл админы нэмсэн өөр өнгө) */
 export type ProductColor = { id: string; name: string; hex: string };
 
+/** Барааны англи хувилбар. Массивууд монгол хувилбартайгаа индексээр таарна; хоосон = монголоор харуулна */
+export type ProductEn = {
+  name: string;
+  summary: string;
+  description: string;
+  highlights: string[];
+  care: string[];
+  materials: { label: string; value: string }[];
+  /** өнгөний нэр (colors-той ижил дарааллаар) */
+  colors: string[];
+};
+
 /** Админы нэмсэн бараа. Зургууд тусдаа хадгалагдана (/api/products/:id/image[/:n], /diagram) */
 export type Product = {
   id: string;
@@ -52,6 +64,8 @@ export type Product = {
   diagram: boolean;
   /** Үнэлгээний товч (жагсаалтад): дундаж ба тоо */
   rating: { average: number; count: number };
+  /** Англи хувилбар (заавал биш) */
+  en?: ProductEn;
   createdAt: string;
   /** Засварласан хугацаа (зургийн кэшийг шинэчлэхэд) */
   updatedAt: string;
@@ -90,12 +104,16 @@ export type Env = {
   APP_URL?: string;
   /** "1" бол и-мэйл тохируулаагүй үед сэргээх/баталгаажуулах холбоосыг хариунд буцаана (ЗӨВХӨН хөгжүүлэлтэд) */
   DEV_MAIL_LINKS?: string;
+  /** "0" бол и-мэйл баталгаажуулалт шаардахгүй (домайн байхгүй үед түр). Байхгүй бол шаардана */
+  REQUIRE_VERIFY?: string;
   /** Шинэ захиалгын мэдэгдэл очих и-мэйл (админ) */
   ORDER_NOTIFY_EMAIL?: string;
   /** CORS: frontend-ийн origin. Байхгүй бол "*" (сайт ба API нэг домайнд бол хэрэггүй) */
   ALLOWED_ORIGIN?: string;
   /** Сайтын файлууд (wrangler.jsonc-ийн assets → frontend/dist) */
   ASSETS?: { fetch(request: Request): Promise<Response> };
+  /** Cloudflare Workers AI (орчуулга). Байхгүй бол англи хувилбарыг админ гараар бөглөнө */
+  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
 };
 
 /** Сайтын нийтийн мэдээлэл (footer): админ профайлаасаа засна */
@@ -105,7 +123,7 @@ export type SiteInfo = { phone: string; email: string; address: string; facebook
 export type Feedback = { id: string; message: string; page: string; author: string; createdAt: string };
 
 /** Барааны ангилал (админ удирдана) */
-export type Category = { id: string; name: string; position: number };
+export type Category = { id: string; name: string; nameEn: string; position: number };
 
 /** Үнэлгээ, сэтгэгдэл. image: зураг байгаа эсэх (/api/reviews/:id/image) */
 export type Review = { id: string; productId: string; name: string; rating: number; text: string; image: boolean; createdAt: string; updatedAt: string };

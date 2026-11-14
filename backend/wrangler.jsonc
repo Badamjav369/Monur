@@ -19,6 +19,8 @@
 	// Өгөгдлийн сан: Cloudflare D1 (SQLite). Хүснэгтүүд: migrations/0001_init.sql.
 	// Анх нэг удаа: npx wrangler d1 create monur → гарсан database_id-г доор тавина → npm run db:migrate
 	// Хөгжүүлэлтэд (npm run dev) .wrangler/state дотор локал DB үүснэ.
+	// Монгол → англи автомат орчуулга (Workers AI). Үнэгүй хэмжээтэй; байхгүй үед англи хувилбарыг админ гараар бөглөнө.
+	"ai": { "binding": "AI" },
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -37,6 +39,8 @@
 	//   AUTH_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, RESEND_API_KEY, (GOOGLE_CLIENT_ID)
 	"vars": {
 		"ORDER_NOTIFY_EMAIL": "gonchigsureneg@gmail.com",
+    // "0": и-мэйл баталгаажуулалт шаардахгүй (домайн/Resend тохируулаагүй үед түр). Домайнтай болмогц "1" болгох.
+    "REQUIRE_VERIFY": "0",
 		"MAIL_FROM": "monur <onboarding@resend.dev>",
 		"APP_URL": ""
 	}

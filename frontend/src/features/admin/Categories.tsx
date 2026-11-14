@@ -18,6 +18,7 @@ export function Categories() {
   const cats = customCategories();
   const count = (id: string) => customProducts().filter((p) => p.category === id).length;
   const [names, setNames] = useState<Record<string, string>>({});
+  const [namesEn, setNamesEn] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [fresh, setFresh] = useState('');
   const [armed, setArmed] = useState('');
@@ -40,13 +41,18 @@ export function Categories() {
   };
 
   const rename = async (id: string) => {
-    const name = names[id]?.trim();
-    const old = cats.find((c) => c.id === id)?.name;
-    if (name === undefined || name === old) return;
+    const cur = cats.find((c) => c.id === id);
+    if (!cur) return;
+    const name = (names[id] ?? cur.name).trim();
+    const en = namesEn[id]?.trim();
+    const enChanged = en !== undefined && en !== cur.nameEn;
+    if (name === cur.name && !enChanged) return;
     try {
-      const { category } = await adminApi.renameCategory(getToken(), id, name);
+      // Англи нэрийг гараар засаагүй бол сервер шинэ нэрийг автоматаар орчуулна
+      const { category } = await adminApi.renameCategory(getToken(), id, name, enChanged ? en : '');
       setCustomCategories(customCategories().map((c) => (c.id === id ? category : c)));
       setNames(({ [id]: _, ...rest }) => rest);
+      setNamesEn(({ [id]: _, ...rest }) => rest);
       clear(id);
     } catch (e) { fail(id, e); }
   };
@@ -80,6 +86,11 @@ export function Categories() {
               <input
                 className="control" type="text" maxLength={40} value={names[c.id] ?? c.name} aria-label={a.name} aria-invalid={errors[c.id] ? true : undefined}
                 onChange={(e) => { setNames((x) => ({ ...x, [c.id]: e.target.value })); clear(c.id); }}
+                onBlur={() => void rename(c.id)} onKeyDown={onEnter(() => void rename(c.id))}
+              />
+              <input
+                className="control" type="text" maxLength={40} value={namesEn[c.id] ?? c.nameEn} placeholder={a.english} aria-label={a.english}
+                onChange={(e) => { setNamesEn((x) => ({ ...x, [c.id]: e.target.value })); clear(c.id); }}
                 onBlur={() => void rename(c.id)} onKeyDown={onEnter(() => void rename(c.id))}
               />
               <span className="categories__count">{n} {t.catalog.items}</span>

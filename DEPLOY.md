@@ -73,3 +73,8 @@ npm run deploy      # frontend build (tsc + vite) → backend typecheck + тес
 4. Deploy command: `npm run deploy:ci --prefix backend`
 5. Нууцуудыг (AUTH_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, RESEND_API_KEY) Worker → Settings → Variables and Secrets-д оруулна (GitHub-д хийхгүй).
 6. DB-ийн хүснэгтийн өөрчлөлт: `npm run db:migrate` (локалаас, Cloudflare-д нэвтэрсэн байхад).
+
+## И-мэйл баталгаажуулалт (REQUIRE_VERIFY)
+
+`backend/wrangler.jsonc` дахь `REQUIRE_VERIFY: "0"` үед баталгаажуулалт шаардахгүй (домайн/Resend байхгүй үед түр). Өмнө бүртгүүлсэн хэрэглэгчид дараагийн хүсэлтээр автоматаар баталгаажна.
+Домайнаа Resend-д баталгаажуулж `MAIL_FROM`, `APP_URL`-г тохируулсны дараа `"1"` болгож deploy хийнэ.

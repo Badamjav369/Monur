@@ -1,5 +1,5 @@
 import type { D1, D1Statement } from './db.ts';
-import type { Category, Credential, Feedback, Order, OrderStatus, Product, Review, SiteInfo, User } from './types.ts';
+import type { Category, Credential, Feedback, Order, OrderStatus, Product, ProductEn, Review, SiteInfo, User } from './types.ts';
 
 /**
  * Өгөгдлийн сангийн цорын ганц давхарга (хүснэгтүүд: migrations/0001_init.sql).
@@ -10,6 +10,7 @@ export type Img = { mime: string; data: string };
 
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 const n = (v: unknown) => Number(v);
+const parseEn = (json: string): ProductEn | undefined => { try { return JSON.parse(json) as ProductEn; } catch { return undefined; } };
 const CHILDREN = ['product_colors', 'product_texts', 'product_specs', 'product_images'];
 
 const USER_COLS = 'id, role, name, email, phone, address, email_verified_at, tokens_after, created_at, updated_at';
@@ -127,23 +128,23 @@ export class Repo {
   /* ---------- Ангилал ---------- */
 
   async categories(): Promise<Category[]> {
-    const rows = await this.rows('SELECT id, name, position FROM categories ORDER BY position, created_at');
-    return rows.map((r) => ({ id: s(r.id), name: s(r.name), position: n(r.position) }));
+    const rows = await this.rows('SELECT id, name, name_en, position FROM categories ORDER BY position, created_at');
+    return rows.map((r) => ({ id: s(r.id), name: s(r.name), nameEn: s(r.name_en), position: n(r.position) }));
   }
 
   async category(id: string): Promise<Category | null> {
     return (await this.categories()).find((c) => c.id === id) ?? null;
   }
 
-  async addCategory(id: string, name: string): Promise<Category> {
+  async addCategory(id: string, name: string, nameEn = ''): Promise<Category> {
     const r = await this.q('SELECT COALESCE(MAX(position), -1) + 1 AS next FROM categories').first<Row>();
-    const c = { id, name, position: n(r?.next) };
-    await this.q('INSERT INTO categories (id, name, position, created_at) VALUES (?, ?, ?, ?)', c.id, c.name, c.position, new Date().toISOString()).run();
+    const c = { id, name, nameEn, position: n(r?.next) };
+    await this.q('INSERT INTO categories (id, name, name_en, position, created_at) VALUES (?, ?, ?, ?, ?)', c.id, c.name, c.nameEn, c.position, new Date().toISOString()).run();
     return c;
   }
 
-  async renameCategory(id: string, name: string): Promise<void> {
-    await this.q('UPDATE categories SET name = ? WHERE id = ?', name, id).run();
+  async renameCategory(id: string, name: string, nameEn = ''): Promise<void> {
+    await this.q('UPDATE categories SET name = ?, name_en = ? WHERE id = ?', name, nameEn, id).run();
   }
 
   /** ids-ийн дарааллаар байрлал онооно */
@@ -181,6 +182,7 @@ export class Repo {
         summary: s(r.summary), description: s(r.description), highlights: [], care: [], materials: [],
         ...(r.weight !== null && r.weight !== undefined ? { weight: n(r.weight) } : {}),
         lead: { min: n(r.lead_min), max: n(r.lead_max) }, colors: [], photos: 0, diagram: false, rating: { average: 0, count: 0 },
+        ...(r.en ? { en: parseEn(s(r.en)) } : {}),
         createdAt: s(r.created_at), updatedAt: s(r.updated_at),
       });
     }
@@ -216,12 +218,12 @@ export class Repo {
     const spec = 'INSERT INTO product_specs (product_id, kind, position, label, value, unit) VALUES (?, ?, ?, ?, ?, ?)';
     await this.db.batch([
       this.q(
-        `INSERT INTO products (id, category, name, price, old_price, summary, description, weight, lead_min, lead_max, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO products (id, category, name, price, old_price, summary, description, weight, en, lead_min, lead_max, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET category = excluded.category, name = excluded.name, price = excluded.price, old_price = excluded.old_price,
-           summary = excluded.summary, description = excluded.description, weight = excluded.weight,
+           summary = excluded.summary, description = excluded.description, weight = excluded.weight, en = excluded.en,
            lead_min = excluded.lead_min, lead_max = excluded.lead_max, updated_at = excluded.updated_at`,
-        id, p.category, p.name, p.price, p.oldPrice ?? null, p.summary, p.description, p.weight ?? null,
+        id, p.category, p.name, p.price, p.oldPrice ?? null, p.summary, p.description, p.weight ?? null, p.en ? JSON.stringify(p.en) : '',
         p.lead.min, p.lead.max, p.createdAt, p.updatedAt,
       ),
       ...CHILDREN.map((t) => this.q(`DELETE FROM ${t} WHERE product_id = ?`, id)),
@@ -232,6 +234,14 @@ export class Repo {
       ...photos.map((x, i) => this.q(img, id, 'photo', i, x.mime, x.data)),
       ...(diagram ? [this.q(img, id, 'diagram', 0, diagram.mime, diagram.data)] : []),
     ]);
+  }
+
+  async setProductEn(id: string, en: ProductEn): Promise<void> {
+    await this.q('UPDATE products SET en = ? WHERE id = ?', JSON.stringify(en), id).run();
+  }
+
+  async setCategoryEn(id: string, nameEn: string): Promise<void> {
+    await this.q('UPDATE categories SET name_en = ? WHERE id = ?', nameEn, id).run();
   }
 
   async deleteProduct(id: string): Promise<boolean> {

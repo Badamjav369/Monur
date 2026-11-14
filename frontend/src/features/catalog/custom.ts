@@ -5,7 +5,13 @@ import { API_URL, request } from '@/shared/api';
 export type CustomColor = { id: string; name: string; hex: string };
 
 /** Ангилал (backend/src/types.ts-ийн Category). Админ нэмж, нэр солих, дараалал өөрчилнө */
-export type CustomCategory = { id: string; name: string; position: number };
+export type CustomCategory = { id: string; name: string; nameEn: string; position: number };
+
+/** Барааны англи хувилбар (backend ProductEn). Массивууд монгол хувилбартайгаа индексээр таарна; хоосон = монголоор */
+export type CustomProductEn = {
+  name: string; summary: string; description: string; highlights: string[]; care: string[];
+  materials: { label: string; value: string }[]; colors: string[];
+};
 
 /** Бараа (backend/src/types.ts-ийн Product-тай ижил). Бүх бараа админы нэмсэн, өгөгдлийн сангаас ирнэ */
 export type CustomProduct = {
@@ -26,6 +32,7 @@ export type CustomProduct = {
   photos: number;
   diagram: boolean;
   rating: { average: number; count: number };
+  en?: CustomProductEn;
   createdAt: string;
   updatedAt: string;
 };

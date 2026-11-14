@@ -8,6 +8,7 @@ import { getToken } from '@/features/auth';
 import { customProducts, getCategories, getColors, productDiagram, productImage, setCustomProducts, useCatalog, type CustomProduct } from '@/features/catalog';
 import { adminApi } from './api';
 import { Photos } from './Photos';
+import { EMPTY_EN, EnFields, fitEn, follow } from './EnFields';
 import { PairRows, TextRows } from './Rows';
 import type { ColorPick, Pair, ProductForm, ProductFormErrors } from './types';
 
@@ -16,7 +17,7 @@ type ErrorKey = keyof ProductFormErrors;
 
 const EMPTY: ProductForm = {
   name: '', category: '', price: '', oldPrice: '', summary: '', description: '', highlights: [''], care: [''],
-  materials: [{ label: '', value: '' }], weight: '', leadMin: '', leadMax: '', colors: [], photos: [], diagram: '',
+  materials: [{ label: '', value: '' }], weight: '', leadMin: '', leadMax: '', colors: [], photos: [], diagram: '', en: EMPTY_EN,
 };
 const BLANK_PAIR: Pair = { label: '', value: '' };
 const MAX_PHOTOS = 9; // үндсэн + 8 нэмэлт (backend-тэй ижил)
@@ -40,6 +41,10 @@ function formFromProduct(c: CustomProduct): ProductForm {
     leadMin: str(c.lead.min), leadMax: str(c.lead.max), colors: c.colors,
     photos: Array.from({ length: c.photos + 1 }, (_, i) => productImage(c.id, i, c.updatedAt)),
     diagram: c.diagram ? productDiagram(c.id, c.updatedAt) : '',
+    en: fitEn(
+      { highlights: c.highlights.length ? c.highlights : [''], care: c.care.length ? c.care : [''], materials: c.materials.length ? c.materials : [BLANK_PAIR] },
+      { ...c.en, colors: Object.fromEntries(c.colors.map((x, i) => [x.id, c.en?.colors[i] ?? ''])) },
+    ),
   };
 }
 
@@ -68,6 +73,7 @@ export function AddProduct({ onDone, product: editing }: { onDone: (id: string) 
   const [form, setForm] = useState<ProductForm>(() => (editing ? formFromProduct(editing) : draft ?? blank()));
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [status, setStatus] = useState<'idle' | 'saving' | 'failed' | 'invalid'>('idle');
+  const [translating, setTranslating] = useState<'idle' | 'busy' | 'failed'>('idle');
   const [custom, setCustom] = useState<{ open: boolean; name: string; hex: string }>({ open: false, name: '', hex: '#b8603e' });
   const root = useRef<HTMLFormElement>(null);
   const diagramInput = useRef<HTMLInputElement>(null);
@@ -79,7 +85,14 @@ export function AddProduct({ onDone, product: editing }: { onDone: (id: string) 
   }, [categories, form.category]);
 
   const set = <K extends keyof ProductForm>(key: K, value: ProductForm[K], errKey: ErrorKey = key as ErrorKey) => {
-    setForm((f) => ({ ...f, [key]: value }));
+    setForm((f) => {
+      const next = { ...f, [key]: value };
+      // Монгол мөр нэмэх/хасахад англи мөрүүд хамт хөдөлнө
+      const k: string = key;
+      if (k === 'highlights' || k === 'care') next.en = { ...f.en, [k]: follow(f.en[k], f[k], value as string[], '') };
+      if (k === 'materials') next.en = { ...f.en, materials: follow(f.en.materials, f.materials, value as Pair[], BLANK_PAIR) };
+      return next;
+    });
     setErrors((e) => ({ ...e, [errKey]: undefined }));
     setStatus('idle');
   };
@@ -123,6 +136,42 @@ export function AddProduct({ onDone, product: editing }: { onDone: (id: string) 
       setErrors(fields);
       setStatus(Object.keys(fields).length ? 'invalid' : 'failed');
       requestAnimationFrame(() => root.current?.querySelector('[aria-invalid="true"], .field__error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    }
+  };
+
+  /** Монгол талбаруудыг англи руу орчуулж англи талбаруудыг бөглөнө (дараа нь гараар засаж болно) */
+  const translate = async () => {
+    const en = form.en;
+    const src = [form.name, form.summary, form.description, ...form.highlights, ...form.care, ...form.materials.flatMap((m) => [m.label, m.value]), ...form.colors.map((c) => c.name)];
+    const todo = src.map((s, i) => [s.trim(), i] as const).filter(([s]) => s);
+    setTranslating('busy');
+    try {
+      const out = new Array<string>(src.length).fill('');
+      for (let i = 0; i < todo.length; i += 40) {
+        const part = todo.slice(i, i + 40);
+        const { texts } = await adminApi.translate(getToken(), part.map(([s]) => s));
+        part.forEach(([, at], n) => { out[at] = texts[n] ?? ''; });
+      }
+      let k = 0;
+      const next = () => out[k++];
+      const name = next(); const summary = next(); const description = next();
+      const highlights = form.highlights.map(next); const care = form.care.map(next);
+      const materials = form.materials.map(() => ({ label: next(), value: next() }));
+      const colors = Object.fromEntries(form.colors.map((c) => [c.id, next()]));
+      // Орчуулга авч чадаагүй (хоосон) талбар дээр гараар бичсэнийг хэвээр үлдээнэ
+      const keep = (v: string, old: string) => v || old;
+      setForm((f) => ({
+        ...f,
+        en: {
+          name: keep(name, en.name), summary: keep(summary, en.summary), description: keep(description, en.description),
+          highlights: highlights.map((v, i) => keep(v, en.highlights[i] ?? '')), care: care.map((v, i) => keep(v, en.care[i] ?? '')),
+          materials: materials.map((m, i) => ({ label: keep(m.label, en.materials[i]?.label ?? ''), value: keep(m.value, en.materials[i]?.value ?? '') })),
+          colors: Object.fromEntries(Object.entries(colors).map(([id, v]) => [id, keep(v, en.colors[id] ?? '')])),
+        },
+      }));
+      setTranslating('idle');
+    } catch {
+      setTranslating('failed');
     }
   };
 
@@ -263,6 +312,18 @@ export function AddProduct({ onDone, product: editing }: { onDone: (id: string) 
           </div>
           <PairRows title={p.materials} rows={form.materials} onChange={(v) => set('materials', v)} blank={BLANK_PAIR} labels={rowLabels} holders={a.materialHolder} error={error('materials')} />
         </div>
+      </section>
+
+      <section className="admin__section">
+        <header className="group__head">
+          <span className="group__idx">03</span><h2 className="group__name">{a.english}</h2><span className="group__line" />
+          <button type="button" className="pill pill--sm" disabled={translating === 'busy' || !form.name.trim()} onClick={() => void translate()}>{a.translate}</button>
+        </header>
+        {translating === 'failed' && <p className="profile-form__note is-error" role="alert">{a.translateFailed}</p>}
+        <EnFields
+          form={form} onChange={(en) => set('en', en, 'nameEn')} error={error('nameEn')}
+          labels={{ name: a.name, summary: a.summary, description: a.description, highlights: p.highlights, care: p.care, materials: p.materials, color: p.color }}
+        />
       </section>
 
       <div className="admin__actions">

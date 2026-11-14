@@ -1,5 +1,6 @@
 import { hashPassword, randomToken, safeEqual, sha256, signToken, verifyPassword, verifyToken } from './auth.ts';
 import { ensureSchema } from './db.ts';
+import { fillProductEn, translate, TRANSLATE_LIMIT } from './translate.ts';
 import { googleProfile } from './google.ts';
 import { json, preflight, readJson } from './http.ts';
 import { sendOrderMail, sendResetMail, sendVerifyMail } from './mail.ts';
@@ -17,6 +18,9 @@ const PRODUCT_BODY_MAX = 16_000_000; // 9 зураг + хэмжээний зур
 /** Cloudflare-ийн ctx (и-мэйлийг хариуны дараа илгээхэд). Тестэд байхгүй байж болно */
 type Ctx = { waitUntil(p: Promise<unknown>): void };
 
+/** И-мэйл баталгаажуулалт шаардах эсэх: REQUIRE_VERIFY="0" бол үгүй */
+const verifyRequired = (env: Env) => env.REQUIRE_VERIFY !== '0';
+
 const isAdminEmail = (env: Env, email: string) => !!env.ADMIN_EMAIL && !!env.ADMIN_PASSWORD && env.ADMIN_EMAIL.trim().toLowerCase() === email;
 
 /** Token хүчинтэй, нууц үг солигдохоос өмнө олгогдоогүй бол хэрэглэгч */
@@ -25,7 +29,10 @@ async function authenticate(request: Request, env: Env, repo: Repo): Promise<Use
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   const claim = token ? await verifyToken(token, env.AUTH_SECRET) : null;
   const found = claim ? await repo.session(claim.sub) : null;
-  return found && claim!.iat >= found.tokensAfter ? found.user : null;
+  const user = found && claim!.iat >= found.tokensAfter ? found.user : null;
+  // Баталгаажуулалт унтраалттай үед өмнө бүртгүүлсэн хэрэглэгч автоматаар баталгаажна
+  if (user && !user.verified && !verifyRequired(env)) { await repo.markVerified(user.id); return { ...user, verified: true }; }
+  return user;
 }
 
 const session = async (env: Env, user: User) => json(env, { token: await signToken(user.id, env.AUTH_SECRET), user });
@@ -140,10 +147,10 @@ export async function handle(request: Request, env: Env, ctx?: Ctx): Promise<Res
     if (isAdminEmail(env, email) || (await repo.userByEmail(email))) return json(env, { errors: { email: 'taken' } }, 409);
 
     const now = new Date().toISOString();
-    const user: User = { id: crypto.randomUUID(), role: 'customer', name, email, phone, address, verified: false, createdAt: now, updatedAt: now };
+    const user: User = { id: crypto.randomUUID(), role: 'customer', name, email, phone, address, verified: !verifyRequired(env), createdAt: now, updatedAt: now };
     await repo.saveUser(user, true);
     await repo.setCredential(user.id, await hashPassword(password));
-    const devLink = await sendVerification(user);
+    const devLink = verifyRequired(env) ? await sendVerification(user) : undefined;
     return json(env, { token: await signToken(user.id, env.AUTH_SECRET), user, ...(devLink ? { devLink } : {}) }, 201);
   }
 
@@ -195,6 +202,7 @@ export async function handle(request: Request, env: Env, ctx?: Ctx): Promise<Res
       const ok = cred ? await verifyPassword(password, cred) : (await hashPassword(password), false);
       if (!user || !ok) return invalid();
     }
+    if (!user.verified && !verifyRequired(env)) { await repo.markVerified(user.id); user = { ...user, verified: true }; }
     return session(env, user);
   }
 
@@ -416,13 +424,41 @@ export async function handle(request: Request, env: Env, ctx?: Ctx): Promise<Res
       return json(env, { site: parsed.value });
     }
 
+    /* Орчуулга (монгол → англи). AI холбоогүй бол 503 — админ англи хувилбарыг гараар бөглөнө */
+    if (route === 'POST /api/admin/translate') {
+      const texts = ((await readJson(request)) as { texts?: unknown } | null)?.texts;
+      if (!Array.isArray(texts) || texts.length > TRANSLATE_LIMIT || texts.some((t) => typeof t !== 'string' || t.length > 1000)) return json(env, { error: 'invalid' }, 400);
+      const out = await translate(env, texts as string[]);
+      return out ? json(env, { texts: out }) : json(env, { error: 'translate_unavailable' }, 503);
+    }
+    /* Англи нь дутуу бараа, ангиллыг бөглөнө (нэг дуудлагад хязгаартай; left > 0 бол дахин дуудна) */
+    if (route === 'POST /api/admin/translate-missing') {
+      if (!env.AI) return json(env, { error: 'translate_unavailable' }, 503);
+      let budget = TRANSLATE_LIMIT;
+      for (const c of await repo.categories()) {
+        if (c.nameEn || budget <= 0) continue;
+        const out = await translate(env, [c.name]);
+        budget -= 1;
+        if (out?.[0]) await repo.setCategoryEn(c.id, out[0].slice(0, 40));
+      }
+      let left = 0;
+      for (const p of await repo.products()) {
+        const r = await fillProductEn(env, p, Math.max(budget, 0));
+        budget -= r.done;
+        left += r.left;
+        if (r.done) await repo.setProductEn(p.id, r.product.en!);
+      }
+      return json(env, { left, done: TRANSLATE_LIMIT - budget });
+    }
+
     /* Ангилал */
     if (route === 'POST /api/admin/categories') {
       const parsed = parseCategoryName(await readJson(request));
       if (!parsed.ok) return json(env, { errors: parsed.errors }, 400);
       const all = await repo.categories();
       if (all.some((c) => c.name.toLowerCase() === parsed.value.toLowerCase())) return json(env, { errors: { name: 'taken' } }, 409);
-      return json(env, { category: await repo.addCategory(`k-${crypto.randomUUID().slice(0, 8)}`, parsed.value) }, 201);
+      const nameEn = parsed.en || ((await translate(env, [parsed.value]))?.[0] ?? '').slice(0, 40);
+      return json(env, { category: await repo.addCategory(`k-${crypto.randomUUID().slice(0, 8)}`, parsed.value, nameEn) }, 201);
     }
     if (route === 'PUT /api/admin/categories') {
       const ids = ((await readJson(request)) as { ids?: unknown } | null)?.ids;
@@ -442,8 +478,9 @@ export async function handle(request: Request, env: Env, ctx?: Ctx): Promise<Res
       const product: Product = {
         id: `c-${crypto.randomUUID().slice(0, 8)}`, ...fields, photos: photos.length, diagram: !!diagram, rating: { average: 0, count: 0 }, createdAt: now, updatedAt: now,
       };
-      await repo.saveProduct(product, [image, ...photos].map((v) => fromDataUrl(v)!), diagram ? fromDataUrl(diagram) : null);
-      return json(env, { product }, 201);
+      const filled = (await fillProductEn(env, product)).product;
+      await repo.saveProduct(filled, [image, ...photos].map((v) => fromDataUrl(v)!), diagram ? fromDataUrl(diagram) : null);
+      return json(env, { product: filled }, 201);
     }
 
     const target = pathname.match(/^\/api\/admin\/(products|orders|feedback|categories|reviews)\/([^/]+)$/);
@@ -464,8 +501,9 @@ export async function handle(request: Request, env: Env, ctx?: Ctx): Promise<Res
         if (pics.some((p) => !p)) return json(env, { errors: { photos: 'invalid' } }, 400);
         if (diagram && !plan) return json(env, { errors: { diagram: 'invalid' } }, 400);
         const product: Product = { ...fields, id, photos: photos.length, diagram: !!plan, rating: old.rating, createdAt: old.createdAt, updatedAt: new Date().toISOString() };
-        await repo.saveProduct(product, pics as Img[], plan);
-        return json(env, { product });
+        const filled = (await fillProductEn(env, product)).product;
+        await repo.saveProduct(filled, pics as Img[], plan);
+        return json(env, { product: filled });
       }
       if (kind === 'products' && request.method === 'DELETE') {
         return (await repo.deleteProduct(id)) ? json(env, { ok: true }) : json(env, { error: 'not_found' }, 404);
@@ -476,7 +514,8 @@ export async function handle(request: Request, env: Env, ctx?: Ctx): Promise<Res
         if (!parsed.ok) return json(env, { errors: parsed.errors }, 400);
         const all = await repo.categories();
         if (all.some((c) => c.id !== id && c.name.toLowerCase() === parsed.value.toLowerCase())) return json(env, { errors: { name: 'taken' } }, 409);
-        await repo.renameCategory(id, parsed.value);
+        const nameEn = parsed.en || ((await translate(env, [parsed.value]))?.[0] ?? '').slice(0, 40);
+        await repo.renameCategory(id, parsed.value, nameEn);
         return json(env, { category: await repo.category(id) });
       }
       if (kind === 'categories' && request.method === 'DELETE') {

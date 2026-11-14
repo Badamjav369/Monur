@@ -1,13 +1,21 @@
 // Жишээ өгөгдөл: ангилал + бараа (зураг: scripts/seed-images/N.jpg). Админаар нэвтэрч API-аар оруулна.
 // Ажиллуулах (PowerShell):
-//   $env:ADMIN_EMAIL="..."; $env:ADMIN_PASSWORD="..."; node scripts/seed.mjs
-//   Өөр хаяг: $env:SITE="http://localhost:5173"  (анхны утга: deploy хийсэн Worker)
+//   Локал:  npm run seed            (npm run dev асаалттай, админ нууц үг backend/.dev.vars-аас)
+//   Live:   $env:ADMIN_EMAIL="..."; $env:ADMIN_PASSWORD="..."; npm run seed:live
 // Дахин ажиллуулахад байгаа ангилал/барааг (нэрээр) алгасна.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const SITE = (process.env.SITE || 'https://monur.badamjav070.workers.dev').replace(/\/$/, '');
-const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+// `npm run seed` — локал (npm run dev асаалттай үед), `npm run seed:live` — deploy хийсэн сайт
+const LIVE = 'https://monur.badamjav070.workers.dev';
+const SITE = (process.env.SITE || (process.argv.includes('--live') ? LIVE : 'http://localhost:5173')).replace(/\/$/, '');
+// Локал бол админы нэр, нууц үгийг backend/.dev.vars-аас авна
+const dev = {};
+if (/localhost|127\.0\.0\.1/.test(SITE)) {
+  try { for (const l of readFileSync(fileURLToPath(new URL('../backend/.dev.vars', import.meta.url)), 'utf8').split(/\r?\n/)) { const m = l.match(/^([A-Z_]+)=(.*)$/); if (m) dev[m[1]] = m[2].trim().replace(/^["']|["']$/g, ''); } } catch { /* .dev.vars байхгүй */ }
+}
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || dev.ADMIN_EMAIL;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || dev.ADMIN_PASSWORD;
 if (!ADMIN_EMAIL || !ADMIN_PASSWORD) { console.error('ADMIN_EMAIL, ADMIN_PASSWORD тавина уу'); process.exit(1); }
 
 const CATS = {
